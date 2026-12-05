@@ -219,12 +219,11 @@ class Client(BaseClient):
                 async with semaphore:
                     result = await self.upload(file)
                     results[index] = result
-                    if on_file_complete:
-                        on_file_complete(index, file, result)
             except BaseException as e:
                 results[index] = e
-                if on_file_complete:
-                    on_file_complete(index, file, e)
+
+            if on_file_complete:
+                on_file_complete(index, file, results[index])
 
         tasks = [upload_file(file, i) for i, file in enumerate(files)]
         await asyncio.gather(*tasks, return_exceptions=True)

@@ -749,6 +749,65 @@ async def test_batch_upload_empty_list(client_with_mock_stub: AsyncClient):
         await client_with_mock_stub.files.batch_upload([])
 
 
+@pytest.mark.asyncio
+async def test_batch_upload_callback_exception_does_not_affect_upload_result(
+    client_with_mock_stub: AsyncClient, mock_stub
+):
+    """Test batch upload callback exceptions don't affect upload results (xai-org/xai-sdk-python#257)."""
+    # Create a temporary file
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+        f.write("test content")
+        temp_file = f.name
+
+    try:
+        # Mock a successful upload
+        mock_response = files_pb2.File(
+            id="file-123",
+            filename="test.txt",
+            size=12,
+        )
+
+        async def mock_upload(chunks):
+            async for _ in chunks:
+                pass  # Consume chunks
+            return mock_response
+
+        mock_stub.UploadFile.side_effect = mock_upload
+
+        # Track callback invocations
+        callback_calls = 0
+
+        def on_file_complete(_index, _file, _result):
+            nonlocal callback_calls
+            callback_calls += 1
+
+            # Raise an exception on the first (and should be only) invocation
+            if callback_calls == 1:
+                raise RuntimeError("Callback processing failed")
+
+        # Call batch_upload with a callback that raises
+        results = await client_with_mock_stub.files.batch_upload(
+            [temp_file],
+            on_file_complete=on_file_complete,
+        )
+
+        # Verify the callback was called exactly once
+        assert callback_calls == 1, f"Expected callback to be called once, but was called {callback_calls} times"
+
+        # Verify the successful upload result is preserved (not overwritten by the callback exception)
+        assert len(results) == 1
+        result = results[0]
+        assert not isinstance(result, BaseException), (
+            f"Expected successful File result, but got {type(result).__name__}: {result}"
+        )
+        assert isinstance(result, files_pb2.File)
+        assert result.id == "file-123"
+        assert result.filename == "test.txt"
+
+    finally:
+        os.unlink(temp_file)
+
+
 @mock.patch("xai_sdk.aio.files.tracer")
 @pytest.mark.asyncio
 async def test_upload_creates_span_with_correct_attributes(
