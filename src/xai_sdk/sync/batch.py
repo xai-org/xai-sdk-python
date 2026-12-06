@@ -235,8 +235,15 @@ class Client(BaseClient):
 
             # Assume you have created a batch with ID "batch_1234"
 
-            batch_result_response = client.batch.list_batch_results("batch_1234")
-            print(batch_result_response)
+            pagination_token = None
+            while True:
+                page = client.batch.list_batch_results("batch_1234", pagination_token=pagination_token)
+                for result in page.results:
+                    print(result.batch_request_id, result.is_success)
+
+                pagination_token = page.pagination_token
+                if pagination_token is None:
+                    break
             ```
         """
         list_batch_results_response_pb = self._stub.ListBatchResults(
