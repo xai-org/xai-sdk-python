@@ -133,6 +133,26 @@ def _record_last_extend_video_request(request: video_pb2.ExtendVideoRequest) -> 
         _last_extend_video_request_state.value = video_pb2.ExtendVideoRequest.FromString(request.SerializeToString())
 
 
+_chat_invocation_metadata_lock = threading.Lock()
+_chat_invocation_metadata: list[dict[str, str]] = []
+
+
+def clear_chat_invocation_metadata() -> None:
+    with _chat_invocation_metadata_lock:
+        _chat_invocation_metadata.clear()
+
+
+def get_chat_invocation_metadata() -> list[dict[str, str]]:
+    """Returns the invocation metadata of each recorded chat RPC, in call order."""
+    with _chat_invocation_metadata_lock:
+        return [dict(metadata) for metadata in _chat_invocation_metadata]
+
+
+def _record_chat_invocation_metadata(context: grpc.ServicerContext) -> None:
+    with _chat_invocation_metadata_lock:
+        _chat_invocation_metadata.append(dict(context.invocation_metadata()))
+
+
 def read_image() -> bytes:
     path = os.path.join(os.path.dirname(__file__), IMAGE_PATH)
     with open(path, "rb") as f:
@@ -299,6 +319,7 @@ class ChatServicer(chat_pb2_grpc.ChatServicer):
     def GetCompletion(self, request: chat_pb2.GetCompletionsRequest, context: grpc.ServicerContext):
         """Returns a static completion response."""
         _check_auth(context)
+        _record_chat_invocation_metadata(context)
 
         if self._response_delay_seconds > 0:
             time.sleep(self._response_delay_seconds)
@@ -385,6 +406,7 @@ class ChatServicer(chat_pb2_grpc.ChatServicer):
     def GetCompletionChunk(self, request: chat_pb2.GetCompletionsRequest, context: grpc.ServicerContext):  # noqa: C901
         """Streams dummy chunks of a response."""
         _check_auth(context)
+        _record_chat_invocation_metadata(context)
 
         if self._response_delay_seconds > 0:
             time.sleep(self._response_delay_seconds)
@@ -617,6 +639,7 @@ class ChatServicer(chat_pb2_grpc.ChatServicer):
     def StartDeferredCompletion(self, request: chat_pb2.GetCompletionsRequest, context: grpc.ServicerContext):
         """Returns a deferred response with a fake request ID."""
         _check_auth(context)
+        _record_chat_invocation_metadata(context)
 
         key = f"key-{len(self._deferred_requests)}"
         self._deferred_requests[key] = [request, 0]

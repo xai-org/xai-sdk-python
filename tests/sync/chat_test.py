@@ -2300,3 +2300,66 @@ def test_chat_compact_then_continue(client: Client):
     assert response.content == "Hello, this is a test response!"
     # compaction message + new user message
     assert len(chat.messages) == 2
+
+
+def test_sample_sends_conversation_id_metadata(client: Client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    chat.sample()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+def test_stream_sends_conversation_id_metadata(client: Client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    list(chat.stream())
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+def test_defer_sends_conversation_id_metadata(client: Client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    chat.defer()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+def test_no_conversation_id_metadata_when_conversation_id_unset(client: Client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest")
+    chat.append(user("test message"))
+    chat.sample()
+    list(chat.stream())
+    chat.defer()
+
+    metadata_list = server.get_chat_invocation_metadata()
+    assert len(metadata_list) == 3
+    for metadata in metadata_list:
+        assert "x-grok-conv-id" not in metadata
+
+
+def test_conversation_id_metadata_keeps_auth_and_client_metadata():
+    server.clear_chat_invocation_metadata()
+    with server.run_test_server() as port:
+        client = Client(
+            api_key=server.API_KEY,
+            api_host=f"localhost:{port}",
+            metadata=(("x-test", "1"),),
+            use_insecure_channel=True,
+        )
+        chat = client.chat.create("grok-3-latest", conversation_id="abc")
+        chat.append(user("test message"))
+        chat.sample()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+    assert metadata["authorization"] == f"Bearer {server.API_KEY}"
+    assert metadata["x-test"] == "1"
