@@ -3,6 +3,7 @@
 ## [Unreleased]
 ### Added
 - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+- Chat requests with a `conversation_id` now send it as the `x-grok-conv-id` gRPC metadata header on `sample`, `stream`, and `defer` (and their batch variants), so requests of one conversation can be routed together for prompt-cache locality.
 
 ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
 ### Added

@@ -169,7 +169,7 @@ class Chat(BaseChat):
             attributes=self._make_span_request_attributes(),
         ) as span:
             index = None if self._uses_server_side_tools() else 0
-            response_pb = self._stub.GetCompletion(self._make_request(1))
+            response_pb = self._stub.GetCompletion(self._make_request(1), metadata=self._call_metadata())
             index = self._auto_detect_multi_output_mode(index, response_pb.outputs)
             response = Response(response_pb, index)
             span.set_attributes(self._make_span_response_attributes([response]))
@@ -209,7 +209,7 @@ class Chat(BaseChat):
             kind=SpanKind.CLIENT,
             attributes=self._make_span_request_attributes(),
         ) as span:
-            response_pb = self._stub.GetCompletion(self._make_request(n))
+            response_pb = self._stub.GetCompletion(self._make_request(n), metadata=self._call_metadata())
             responses = [Response(response_pb, i) for i in range(n)]
             span.set_attributes(self._make_span_response_attributes(responses))
             return responses
@@ -244,7 +244,7 @@ class Chat(BaseChat):
         ) as span:
             index = None if self._uses_server_side_tools() else 0
             response = Response(chat_pb2.GetChatCompletionResponse(outputs=[chat_pb2.CompletionOutput()]), index)
-            stream = self._stub.GetCompletionChunk(self._make_request(1))
+            stream = self._stub.GetCompletionChunk(self._make_request(1), metadata=self._call_metadata())
 
             for chunk in stream:
                 if not first_chunk_received:
@@ -305,7 +305,7 @@ class Chat(BaseChat):
             kind=SpanKind.CLIENT,
             attributes=self._make_span_request_attributes(),
         ) as span:
-            stream = self._stub.GetCompletionChunk(self._make_request(n))
+            stream = self._stub.GetCompletionChunk(self._make_request(n), metadata=self._call_metadata())
             for chunk in stream:
                 if not first_chunk_received:
                     span.set_attribute(
@@ -358,7 +358,7 @@ class Chat(BaseChat):
             kind=SpanKind.CLIENT,
             attributes=self._make_span_request_attributes(),
         ) as span:
-            response = self._stub.GetCompletion(self._make_request(1))
+            response = self._stub.GetCompletion(self._make_request(1), metadata=self._call_metadata())
             index = None if self._uses_server_side_tools() else 0
             index = self._auto_detect_multi_output_mode(index, response.outputs)
             r = Response(response, index)
@@ -397,7 +397,7 @@ class Chat(BaseChat):
             kind=SpanKind.CLIENT,
             attributes=self._make_span_request_attributes(),
         ) as span:
-            response = self._stub.StartDeferredCompletion(self._make_request(n))
+            response = self._stub.StartDeferredCompletion(self._make_request(n), metadata=self._call_metadata())
 
             while True:
                 r = self._stub.GetDeferredCompletion(deferred_pb2.GetDeferredRequest(request_id=response.request_id))

@@ -2136,3 +2136,73 @@ async def test_chat_compact_then_continue(client: AsyncClient):
     assert response.content == "Hello, this is a test response!"
     # compaction message + new user message
     assert len(chat.messages) == 2
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_sample_sends_conversation_id_metadata(client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    await chat.sample()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stream_sends_conversation_id_metadata(client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    async for _ in chat.stream():
+        pass
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_defer_sends_conversation_id_metadata(client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest", conversation_id="abc")
+    chat.append(user("test message"))
+    await chat.defer()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_no_conversation_id_metadata_when_conversation_id_unset(client):
+    server.clear_chat_invocation_metadata()
+    chat = client.chat.create("grok-3-latest")
+    chat.append(user("test message"))
+    await chat.sample()
+    async for _ in chat.stream():
+        pass
+    await chat.defer()
+
+    metadata_list = server.get_chat_invocation_metadata()
+    assert len(metadata_list) == 3
+    for metadata in metadata_list:
+        assert "x-grok-conv-id" not in metadata
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_conversation_id_metadata_keeps_auth_and_client_metadata():
+    server.clear_chat_invocation_metadata()
+    with server.run_test_server() as port:
+        client = AsyncClient(
+            api_key=server.API_KEY,
+            api_host=f"localhost:{port}",
+            metadata=(("x-test", "1"),),
+            use_insecure_channel=True,
+        )
+        chat = client.chat.create("grok-3-latest", conversation_id="abc")
+        chat.append(user("test message"))
+        await chat.sample()
+
+    [metadata] = server.get_chat_invocation_metadata()
+    assert metadata["x-grok-conv-id"] == "abc"
+    assert metadata["authorization"] == f"Bearer {server.API_KEY}"
+    assert metadata["x-test"] == "1"
