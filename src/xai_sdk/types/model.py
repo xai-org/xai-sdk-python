@@ -32,6 +32,7 @@ ChatModel: TypeAlias = Literal[
     "grok-4.5-latest",
     "grok-4.6",
     "grok-4.7",
+    "grok-4.7-latest",
     "grok-code-fast-1",
     "grok-build-0.1",
     "grok-3",
