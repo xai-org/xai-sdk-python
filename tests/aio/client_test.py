@@ -192,3 +192,23 @@ async def test_insecure_client_with_metadata():
         # This should work - the metadata is sent but we don't validate it server-side
         api_key = await client.auth.get_api_key_info()
         assert api_key.redacted_api_key == "1**"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize(
+    "host", ["https://api.x.ai", "http://localhost:50051", "https://us.api.grok.com/v1", "HTTPS://api.x.ai"]
+)
+@pytest.mark.parametrize("host_arg", ["api_host", "management_api_host"])
+async def test_client_rejects_url_as_host(host, host_arg):
+    with pytest.raises(ValueError) as e:
+        AsyncClient(api_key=server.API_KEY, management_api_key=server.MANAGEMENT_API_KEY, **{host_arg: host})
+
+    assert f"`{host_arg}` must be a host name" in e.value.args[0]
+    assert repr(host) in e.value.args[0]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_client_accepts_bare_hosts():
+    await AsyncClient(api_key=server.API_KEY, api_host="us.api.grok.com").close()
+    await AsyncClient(api_key=server.API_KEY, api_host="api.x.ai:443").close()
+    await AsyncClient(api_key=server.API_KEY, api_host="dns:///api.x.ai:443").close()

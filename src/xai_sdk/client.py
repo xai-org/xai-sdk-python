@@ -75,8 +75,9 @@ class BaseClient(abc.ABC):
                 environment variable.
             management_api_key: Management API key to use. If unspecified, the Management API key is read from the
                 `XAI_MANAGEMENT_KEY` environment variable.
-            api_host: Hostname of the API server.
-            management_api_host: Hostname of the Management API server.
+            api_host: Hostname of the API server, optionally with a port, e.g. `api.x.ai` or `us.api.grok.com`.
+                Not a URL: leave out `https://` and any path such as `/v1`.
+            management_api_host: Hostname of the Management API server, in the same form as `api_host`.
             metadata: Metadata to be sent with each gRPC request. Each tuple should contain a
                 key/value pair.
             channel_options: Additional channel options to be sent with each gRPC request, the options defined here
@@ -90,7 +91,11 @@ class BaseClient(abc.ABC):
         Raises:
             ValueError: If the `XAI_API_KEY` environment variable is not set.
             ValueError: If the API key is empty.
+            ValueError: If `api_host` or `management_api_host` is a URL such as `https://api.x.ai` rather than a
+                host name.
         """
+        _check_host("api_host", api_host)
+        _check_host("management_api_host", management_api_host)
         channel_options = channel_options or []
         user_defined_options = {option[0] for option in channel_options}
         default_options = [option for option in _DEFAULT_CHANNEL_OPTIONS if option[0] not in user_defined_options]
@@ -126,6 +131,19 @@ class BaseClient(abc.ABC):
         use_insecure_channel: bool,  # noqa: FBT001
     ) -> None:
         """Initializes the client instance."""
+
+
+def _check_host(name: str, host: str) -> None:
+    """Rejects an HTTP(S) URL where a gRPC host name is expected.
+
+    gRPC would read the scheme as part of the host and fail every request with a DNS resolution error. gRPC target
+    URIs such as `dns:///api.x.ai:443` are left alone.
+    """
+    if host.lower().startswith(("http://", "https://")):
+        raise ValueError(
+            f"`{name}` must be a host name such as 'api.x.ai' (optionally with ':port'), not a URL: got {host!r}. "
+            "Leave out the 'https://' scheme and any path such as '/v1'."
+        )
 
 
 def create_channel_credentials(
