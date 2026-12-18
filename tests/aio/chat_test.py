@@ -27,7 +27,7 @@ from xai_sdk.chat import (
     user,
 )
 from xai_sdk.cost import USD_PER_TICK
-from xai_sdk.proto import chat_pb2, image_pb2, sample_pb2, usage_pb2
+from xai_sdk.proto import chat_pb2, deferred_pb2, image_pb2, sample_pb2, usage_pb2
 from xai_sdk.search import SearchParameters, news_source, rss_source, web_source, x_source
 from xai_sdk.tools import code_execution, image_generation, web_search, x_search
 
@@ -142,6 +142,20 @@ async def test_deferred(client):
     chat.append(user("test message"))
     response = await chat.defer()
     assert response.content == "Hello, this is a test response!"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_deferred_raises_on_failed_status(client: AsyncClient):
+    chat = client.chat.create("grok-3-latest")
+    chat.append(user("What is the weather in London?"))
+    failed_response = chat_pb2.GetDeferredCompletionResponse(status=deferred_pb2.DeferredStatus.FAILED)
+
+    async def mock_get_deferred_completion(_request):
+        return failed_response
+
+    with mock.patch.object(client.chat._stub, "GetDeferredCompletion", side_effect=mock_get_deferred_completion):
+        with pytest.raises(RuntimeError, match=r"Deferred request key-\d+ failed\."):
+            await chat.defer()
 
 
 @pytest.mark.asyncio(loop_scope="session")

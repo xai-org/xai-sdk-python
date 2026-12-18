@@ -27,7 +27,7 @@ from xai_sdk.chat import (
     user,
 )
 from xai_sdk.cost import USD_PER_TICK
-from xai_sdk.proto import chat_pb2, image_pb2, sample_pb2, usage_pb2
+from xai_sdk.proto import chat_pb2, deferred_pb2, image_pb2, sample_pb2, usage_pb2
 from xai_sdk.proto import documents_pb2 as _documents_pb2
 from xai_sdk.search import SearchParameters, news_source, rss_source, web_source, x_source
 from xai_sdk.tools import code_execution, collections_search, image_generation, mcp, web_search, x_search
@@ -531,6 +531,16 @@ def test_deferred(client: Client):
     response = chat.defer()
 
     assert response.content == "Hello, this is a test response!"
+
+
+def test_deferred_raises_on_failed_status(client: Client):
+    chat = client.chat.create("grok-3-latest")
+    chat.append(user("What is the weather in London?"))
+    failed_response = chat_pb2.GetDeferredCompletionResponse(status=deferred_pb2.DeferredStatus.FAILED)
+
+    with mock.patch.object(client.chat._stub, "GetDeferredCompletion", return_value=failed_response):
+        with pytest.raises(RuntimeError, match=r"Deferred request key-\d+ failed\."):
+            chat.defer()
 
 
 def test_deferred_batch(client: Client):
