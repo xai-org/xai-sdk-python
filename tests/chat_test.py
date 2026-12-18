@@ -262,6 +262,32 @@ def test_lazy_buffering_with_streaming():
     assert response._content_buffers[0] == ["The quick brown fox jumps"]
 
 
+def test_lazy_buffering_repr_includes_buffered_content():
+    """Test that repr() of a streamed response shows content that is still in the buffers."""
+    response_pb = chat_pb2.GetChatCompletionResponse(outputs=[chat_pb2.CompletionOutput(index=0)])
+    response = Response(response_pb, 0)
+
+    for chunk_text in ["The ", "quick ", "fox"]:
+        chunk = chat_pb2.GetChatCompletionChunk(
+            outputs=[
+                chat_pb2.CompletionOutputChunk(
+                    index=0,
+                    delta=chat_pb2.Delta(
+                        role=chat_pb2.ROLE_ASSISTANT,
+                        content=chunk_text,
+                        reasoning_content=chunk_text,
+                    ),
+                )
+            ]
+        )
+        response.process_chunk(chunk)
+
+    # repr() is the first access after streaming, so nothing has synced the buffers yet.
+    assert response._proto.outputs[0].message.content == ""
+    assert "The quick fox" in repr(response)
+    assert "The quick fox" in str(response)
+
+
 def test_get_tool_call_type():
     """Test the get_tool_call_type function."""
     server_side_tool_call = chat_pb2.ToolCall(type=chat_pb2.ToolCallType.TOOL_CALL_TYPE_WEB_SEARCH_TOOL)
