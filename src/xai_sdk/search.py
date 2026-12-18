@@ -38,7 +38,7 @@ class SearchParameters:
 
     Example:
         ```
-        from xai_sdk.chat import SearchParameters, web_source, news_source
+        from xai_sdk.search import SearchParameters, web_source, news_source
 
         # Configure search to use web and news sources with citations
         search_config = SearchParameters(
@@ -133,7 +133,7 @@ def web_source(
 
     Example:
         ```
-        from xai_sdk.chat import SearchParameters, web_source
+        from xai_sdk.search import SearchParameters, web_source
 
         search_config = SearchParameters(
             sources=[web_source(country="US", excluded_websites=["example.com"])],
@@ -179,7 +179,7 @@ def news_source(
 
     Example:
         ```
-        from xai_sdk.chat import SearchParameters, news_source
+        from xai_sdk.search import SearchParameters, news_source
 
         search_config = SearchParameters(
             sources=[news_source(country="US")],
@@ -220,7 +220,7 @@ def x_source(
 
     Example:
         ```
-        from xai_sdk.chat import SearchParameters, x_source
+        from xai_sdk.search import SearchParameters, x_source
 
         search_config = SearchParameters(
             sources=[x_source(included_x_handles=["xai"])],

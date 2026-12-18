@@ -91,7 +91,7 @@ class Client(BaseClient):
             >>> file_path = "large_file.zip"
             >>> total = os.path.getsize(file_path)
             >>> with tqdm(total=total, unit="B", unit_scale=True, desc="Uploading") as pbar:
-            >>>     file_obj = await client.files.upload(file_path, on_progress=pbar.update)
+            >>>     file_obj = await client.files.upload(file_path, on_progress=pbar)
             >>>
             >>> # Upload with custom progress callback
             >>> def progress(uploaded, total):
@@ -184,15 +184,14 @@ class Client(BaseClient):
             >>>     if isinstance(result, BaseException):
             >>>         print(f"Failed to upload {files[idx]}: {result}")
             >>>     else:
-            >>>         print(f"Uploaded {files[idx]}: {result.file_id}")
+            >>>         print(f"Uploaded {files[idx]}: {result.id}")
             >>>
             >>> # Upload with progress tracking
-            >>> completed = 0
+            >>> completed = []
             >>> def on_complete(idx, file, result):
-            >>>     nonlocal completed
-            >>>     completed += 1
+            >>>     completed.append(idx)
             >>>     status = "success" if not isinstance(result, BaseException) else "failure"
-            >>>     print(f"[{completed}/{len(files)}] {status}: {file}")
+            >>>     print(f"[{len(completed)}/{len(files)}] {status}: {file}")
             >>>
             >>> results = await client.files.batch_upload(files, on_file_complete=on_complete)
             >>>

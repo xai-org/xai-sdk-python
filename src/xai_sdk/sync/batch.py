@@ -35,7 +35,7 @@ class Client(BaseClient):
             batch = client.batch.create("my_batch")
 
             # Or create from a JSONL file
-            file = client.file.create("requests.jsonl")
+            file = client.files.upload("requests.jsonl")
             batch = client.batch.create("my_batch", input_file_id=file.id)
             ```
 
