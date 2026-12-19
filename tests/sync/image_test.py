@@ -766,3 +766,16 @@ def test_image_response_public_url_none_when_no_file_output():
     response = BaseImageResponse(proto, 0)
     assert response.public_url is None
     assert response.public_url_error is None
+
+
+def test_base64_payload_without_a_data_url_prefix_is_a_clear_error():
+    """A malformed payload must not surface as a tuple-unpacking error."""
+    from xai_sdk.proto import image_pb2
+    from xai_sdk.sync.image import ImageResponse
+
+    proto = image_pb2.ImageResponse()
+    image = proto.images.add()
+    image.base64 = "bm90IGEgZGF0YSB1cmw="
+
+    with pytest.raises(ValueError, match="base64 data URL"):
+        _ = ImageResponse(proto, 0).image

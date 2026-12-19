@@ -145,6 +145,11 @@ class BaseImageResponse(ProtoDecorator[image_pb2.ImageResponse]):
     def _decode_base64(self) -> bytes:
         """Returns the raw image buffer from a base64-encoded response."""
         encoded = self.base64
+        if "base64," not in encoded:
+            raise ValueError(
+                "image payload is not a base64 data URL: expected a value containing 'base64,' "
+                "followed by the encoded bytes"
+            )
         # Remove the prefix.
         _, encoded_buffer = encoded.split("base64,", 1)
         return base64.b64decode(encoded_buffer)
