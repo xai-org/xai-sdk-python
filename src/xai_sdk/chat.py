@@ -1447,11 +1447,12 @@ class Response(_ResponseProtoDecorator):
 
     @property
     def tool_calls(self) -> Sequence[chat_pb2.ToolCall]:
-        """Returns the all tool calls of this response."""
+        """Returns the tool calls of this response."""
         return [
             tc
             for output in self.proto.outputs
             if output.message.role == chat_pb2.MessageRole.ROLE_ASSISTANT
+            and (output.index == self._index or self._index is None)
             for tc in output.message.tool_calls
         ]
 
@@ -1482,6 +1483,7 @@ class Response(_ResponseProtoDecorator):
             citation
             for output in self.proto.outputs
             if output.message.role == chat_pb2.MessageRole.ROLE_ASSISTANT
+            and (output.index == self._index or self._index is None)
             for citation in output.message.citations
         ]
 
