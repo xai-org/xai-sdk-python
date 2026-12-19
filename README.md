@@ -5,10 +5,10 @@
   <a href="https://pypi.org/project/xai-sdk">
     <img src="https://img.shields.io/pypi/v/xai-sdk" alt="PyPI Version" />
   </a>
-  <a href="">
+  <a href="https://github.com/xai-org/xai-sdk-python/blob/main/LICENSE">
     <img src="https://img.shields.io/pypi/l/xai-sdk" alt="License" />
   </a>
-  <a href="">
+  <a href="https://pypi.org/project/xai-sdk/">
     <img src="https://img.shields.io/pypi/pyversions/xai-sdk" alt="Python Version" />
   </a>
 </div>
@@ -294,6 +294,8 @@ In some cases, where there is no corresponding standard in the OpenTelemetry Gen
 Console export prints trace data in JSON format directly to your console:
 
 ```python
+from xai_sdk import Client
+from xai_sdk.chat import user
 from xai_sdk.telemetry import Telemetry
 
 telemetry = Telemetry()
@@ -313,6 +315,8 @@ print(f"Response: {response.content}")
 For production environments, send traces to observability platforms like Jaeger, Langfuse, or any OTLP-compliant backend:
 
 ```python
+from xai_sdk import Client
+from xai_sdk.chat import user
 from xai_sdk.telemetry import Telemetry
 
 telemetry = Telemetry()
@@ -330,7 +334,7 @@ response = chat.sample()
 print(f"Response: {response.content}")
 ```
 
-You can also set the environment variables `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, and `OTEL_EXPORTER_OTLP_HEADERS` to configure the exporter. If you set the environment variables, you don't need pass any parameters to the `setup_otlp_exporter` method directly.
+You can also set the environment variables `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, and `OTEL_EXPORTER_OTLP_HEADERS` to configure the exporter. If you set the environment variables, you don't need to pass any parameters to the `setup_otlp_exporter` method directly.
 
 ### Installation Requirements
 
