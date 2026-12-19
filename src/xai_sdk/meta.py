@@ -59,4 +59,6 @@ class ProtoDecorator(Generic[T]):
         return self._proto
 
     def __repr__(self):
-        return pprint.pformat(self._proto)
+        # Go through the `proto` property so subclasses that materialize state lazily (e.g. streamed chat
+        # responses, which buffer content until it is read) print their full contents.
+        return pprint.pformat(self.proto)
