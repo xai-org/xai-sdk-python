@@ -34,6 +34,15 @@ from xai_sdk.tools import code_execution, image_generation, web_search, x_search
 from .. import server
 
 
+def _span_server_attrs(client) -> dict:
+    """server.address/server.port as the client is actually configured."""
+    from xai_sdk.chat import split_api_host
+
+    host, port = split_api_host(client._api_host)
+    return {"server.address": host, "server.port": port}
+
+
+
 @pytest.fixture(scope="session")
 def test_server_port():
     with server.run_test_server() as port:
@@ -711,8 +720,7 @@ async def test_sample_creates_span_with_correct_attributes(mock_tracer: mock.Mag
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -765,8 +773,7 @@ async def test_sample_creates_span_without_sensitive_attributes_when_disabled(
         "gen_ai.provider.name": "xai",
         "gen_ai.output.type": "text",
         "gen_ai.request.model": "grok-3",
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
     }
 
     mock_tracer.start_as_current_span.assert_called_once_with(
@@ -827,8 +834,7 @@ async def test_sample_creates_span_with_correct_optional_attributes(mock_tracer:
         "gen_ai.request.presence_penalty": 0.1,
         "gen_ai.request.temperature": 0.5,
         "gen_ai.request.parallel_tool_calls": False,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.request.max_tokens": 100,
         "gen_ai.request.seed": 123,
@@ -878,8 +884,7 @@ async def test_sample_batch_creates_span_with_correct_attributes(mock_tracer: mo
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -946,8 +951,7 @@ async def test_stream_creates_span_with_correct_attributes(mock_tracer: mock.Mag
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -1012,8 +1016,7 @@ async def test_stream_batch_creates_span_with_correct_attributes(mock_tracer: mo
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -1085,8 +1088,7 @@ async def test_parse_creates_span_with_correct_attributes(mock_tracer: mock.Magi
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "What's the weather in London?",
@@ -1140,8 +1142,7 @@ async def test_defer_creates_span_with_correct_attributes(mock_tracer: mock.Magi
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -1199,8 +1200,7 @@ async def test_defer_batch_creates_span_with_correct_attributes(mock_tracer: moc
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "Hello, how are you?",
@@ -1269,8 +1269,7 @@ async def test_chat_with_function_calling_creates_span_with_correct_attributes(
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "What's the weather in London?",
@@ -1351,8 +1350,7 @@ async def test_chat_with_function_call_result_creates_span_with_correct_attribut
         "gen_ai.request.presence_penalty": 0.0,
         "gen_ai.request.temperature": 1.0,
         "gen_ai.request.parallel_tool_calls": True,
-        "server.port": 443,
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.conversation.id": conversation_id,
         "gen_ai.prompt.0.role": "user",
         "gen_ai.prompt.0.content": "What's the weather in London?",

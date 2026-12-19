@@ -35,14 +35,26 @@ from .types import (
 T = TypeVar("T")
 
 
+DEFAULT_API_HOST = "api.x.ai"
+
+
+def split_api_host(api_host: str) -> tuple[str, int]:
+    """Splits "host" or "host:port" into a server address and a port, defaulting to 443."""
+    host, separator, port = api_host.rpartition(":")
+    if separator and host and port.isdigit():
+        return host, int(port)
+    return api_host, 443
+
+
 class BaseClient(abc.ABC, Generic[T]):
     """Base Client for interacting with the `Chat` API."""
 
     _stub: chat_pb2_grpc.ChatStub
 
-    def __init__(self, channel: Union[grpc.Channel, grpc.aio.Channel]):
+    def __init__(self, channel: Union[grpc.Channel, grpc.aio.Channel], api_host: str = DEFAULT_API_HOST):
         """Creates a new client based on a gRPC channel."""
         self._stub = chat_pb2_grpc.ChatStub(channel)
+        self._api_host = api_host
 
     def create(
         self,
@@ -314,6 +326,7 @@ class BaseChat(ProtoDecorator[chat_pb2.GetCompletionsRequest]):
         stub: chat_pb2_grpc.ChatStub,
         conversation_id: Optional[str],
         batch_request_id: Optional[str],
+        api_host: str = DEFAULT_API_HOST,
         **settings,
     ) -> None:
         """Prepares a new chat request.
@@ -327,6 +340,7 @@ class BaseChat(ProtoDecorator[chat_pb2.GetCompletionsRequest]):
         """
         super().__init__(chat_pb2.GetCompletionsRequest(**settings))
         self._stub = stub
+        self._api_host = api_host
         self._conversation_id = conversation_id
         self._batch_request_id = batch_request_id
 
@@ -458,8 +472,8 @@ class BaseChat(ProtoDecorator[chat_pb2.GetCompletionsRequest]):
             "gen_ai.provider.name": "xai",
             "gen_ai.output.type": "text",
             "gen_ai.request.model": self._proto.model,
-            "server.port": 443,
-            "server.address": "api.x.ai",
+            "server.port": split_api_host(self._api_host)[1],
+            "server.address": split_api_host(self._api_host)[0],
         }
 
         if should_disable_sensitive_attributes():

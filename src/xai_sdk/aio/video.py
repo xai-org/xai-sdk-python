@@ -271,7 +271,7 @@ class Client(BaseClient):
         with tracer.start_as_current_span(
             name=f"video.start {model}",
             kind=SpanKind.CLIENT,
-            attributes=_make_span_request_attributes(request),
+            attributes=_make_span_request_attributes(request, self._api_host),
         ):
             return await self._stub.GenerateVideo(request)
 
@@ -490,7 +490,7 @@ class Client(BaseClient):
         with tracer.start_as_current_span(
             name=f"video.generate {model}",
             kind=SpanKind.CLIENT,
-            attributes=_make_span_request_attributes(request_pb),
+            attributes=_make_span_request_attributes(request_pb, self._api_host),
         ) as span:
             start = await self._stub.GenerateVideo(request_pb)
 
@@ -569,7 +569,7 @@ class Client(BaseClient):
         with tracer.start_as_current_span(
             name=f"video.extend_start {model}",
             kind=SpanKind.CLIENT,
-            attributes=_make_extend_span_request_attributes(request),
+            attributes=_make_extend_span_request_attributes(request, self._api_host),
         ):
             return await self._stub.ExtendVideo(request)
 
@@ -668,7 +668,7 @@ class Client(BaseClient):
         with tracer.start_as_current_span(
             name=f"video.extend {model}",
             kind=SpanKind.CLIENT,
-            attributes=_make_extend_span_request_attributes(request_pb),
+            attributes=_make_extend_span_request_attributes(request_pb, self._api_host),
         ) as span:
             start = await self._stub.ExtendVideo(request_pb)
 
