@@ -398,7 +398,7 @@ class Chat(BaseChat):
                 server.
 
         Raises:
-            RuntimeError: If the deferred request expires.
+            RuntimeError: If the deferred request expires or fails.
             ValueError: If an unknown deferred status is received.
         """
         timer = PollTimer(timeout, interval, context="waiting for deferred chat completion")
@@ -423,6 +423,8 @@ class Chat(BaseChat):
                         return r.response
                     case deferred_pb2.DeferredStatus.EXPIRED:
                         raise RuntimeError("Deferred request expired.")
+                    case deferred_pb2.DeferredStatus.FAILED:
+                        raise RuntimeError(f"Deferred request {response.request_id} failed.")
                     case deferred_pb2.DeferredStatus.PENDING:
                         await asyncio.sleep(timer.sleep_interval_or_raise())
                         continue
