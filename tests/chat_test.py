@@ -938,3 +938,46 @@ def test_append_compact_context_response_clears_existing_messages():
     assert len(chat.messages) == 1
     assert chat.messages[0].role == chat_pb2.MessageRole.ROLE_USER
     assert chat.messages[0].encrypted_content == "blob"
+
+
+def _batch_proto() -> chat_pb2.GetChatCompletionResponse:
+    return chat_pb2.GetChatCompletionResponse(
+        outputs=[
+            chat_pb2.CompletionOutput(
+                index=i,
+                message=chat_pb2.CompletionMessage(
+                    role=chat_pb2.ROLE_ASSISTANT,
+                    content=f"answer {i}",
+                    tool_calls=[
+                        chat_pb2.ToolCall(id=f"call_{i}", function=chat_pb2.FunctionCall(name=f"fn_{i}"))
+                    ],
+                    citations=[chat_pb2.InlineCitation(id=str(i + 1), start_index=0, end_index=1)],
+                ),
+            )
+            for i in range(2)
+        ]
+    )
+
+
+def test_batch_response_returns_only_its_own_tool_calls_and_citations():
+    """With n > 1, each alternative must expose its own tool calls, not the batch's."""
+    pb = _batch_proto()
+    first, second = Response(pb, 0), Response(pb, 1)
+
+    assert first.content == "answer 0"
+    assert second.content == "answer 1"
+
+    assert [call.function.name for call in first.tool_calls] == ["fn_0"]
+    assert [call.function.name for call in second.tool_calls] == ["fn_1"]
+
+    assert [citation.id for citation in first.inline_citations] == ["1"]
+    assert [citation.id for citation in second.inline_citations] == ["2"]
+
+
+def test_response_without_an_index_still_returns_everything():
+    """A single response (index None) keeps returning the whole proto."""
+    pb = _batch_proto()
+    response = Response(pb, None)
+
+    assert [call.function.name for call in response.tool_calls] == ["fn_0", "fn_1"]
+    assert [citation.id for citation in response.inline_citations] == ["1", "2"]
