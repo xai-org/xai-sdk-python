@@ -18,7 +18,7 @@ class Client(BaseClient["Chat"]):
     """Sync Client for interacting with the `Chat` API."""
 
     def _make_chat(self, conversation_id: Optional[str], **settings) -> "Chat":
-        return Chat(self._stub, conversation_id, **settings)
+        return Chat(self._stub, conversation_id, api_host=self._api_host, **settings)
 
     def get_stored_completion(self, response_id: str) -> Sequence[Response]:
         """Retrieves a stored chat completion response by its ID.

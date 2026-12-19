@@ -3,6 +3,7 @@ from typing import Any, Optional, Sequence, Union
 
 import grpc
 
+from .chat import split_api_host
 from .cost import cost_usd_from_usage
 from .files import StorageOptions, _resolve_storage_options_pb
 from .meta import ProtoDecorator
@@ -44,9 +45,10 @@ class BaseClient:
 
     _stub: video_pb2_grpc.VideoStub
 
-    def __init__(self, channel: Union[grpc.Channel, grpc.aio.Channel]):
+    def __init__(self, channel: Union[grpc.Channel, grpc.aio.Channel], api_host: str = "api.x.ai"):
         """Creates a new client based on a gRPC channel."""
         self._stub = video_pb2_grpc.VideoStub(channel)
+        self._api_host = api_host
 
 
 class VideoResponse(ProtoDecorator[video_pb2.VideoResponse]):
@@ -296,13 +298,16 @@ def _set_keyframes(
         request.keyframes.extend(_resolve_keyframe(entry) for entry in keyframes)
 
 
-def _make_span_request_attributes(request: video_pb2.GenerateVideoRequest) -> dict[str, Any]:
+def _make_span_request_attributes(
+    request: video_pb2.GenerateVideoRequest, api_host: str = "api.x.ai"
+) -> dict[str, Any]:
     """Creates the video generation span request attributes."""
     attributes: dict[str, Any] = {
         "gen_ai.operation.name": "generate_video",
         "gen_ai.request.model": request.model,
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        "server.address": split_api_host(api_host)[0],
+        "server.port": split_api_host(api_host)[1],
         "gen_ai.output.type": "video",
     }
 
@@ -398,13 +403,16 @@ def _make_extend_request(
     return request
 
 
-def _make_extend_span_request_attributes(request: video_pb2.ExtendVideoRequest) -> dict[str, Any]:
+def _make_extend_span_request_attributes(
+    request: video_pb2.ExtendVideoRequest, api_host: str = "api.x.ai"
+) -> dict[str, Any]:
     """Creates the video extension span request attributes."""
     attributes: dict[str, Any] = {
         "gen_ai.operation.name": "extend_video",
         "gen_ai.request.model": request.model,
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        "server.address": split_api_host(api_host)[0],
+        "server.port": split_api_host(api_host)[1],
         "gen_ai.output.type": "video",
     }
 

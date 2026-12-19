@@ -19,6 +19,15 @@ from xai_sdk.video import (
 from .. import server
 
 
+def _span_server_attrs(client) -> dict:
+    """server.address/server.port as the client is actually configured."""
+    from xai_sdk.chat import split_api_host
+
+    host, port = split_api_host(client._api_host)
+    return {"server.address": host, "server.port": port}
+
+
+
 @pytest.fixture(scope="session")
 def client():
     with server.run_test_server() as port:
@@ -403,7 +412,7 @@ def test_generate_creates_span_with_correct_attributes(mock_tracer: mock.MagicMo
         "gen_ai.prompt": "A beautiful sunset",
         "gen_ai.operation.name": "generate_video",
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.request.model": "grok-imagine-video",
         "gen_ai.output.type": "video",
     }
@@ -442,7 +451,7 @@ def test_generate_creates_span_without_sensitive_attributes_when_disabled(mock_t
     expected_request_attributes = {
         "gen_ai.operation.name": "generate_video",
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.request.model": "grok-imagine-video",
         "gen_ai.output.type": "video",
     }
@@ -702,7 +711,7 @@ def test_extend_creates_span_with_correct_attributes(mock_tracer: mock.MagicMock
         "gen_ai.prompt": "The scene continues",
         "gen_ai.operation.name": "extend_video",
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.request.model": "grok-imagine-video",
         "gen_ai.output.type": "video",
     }
@@ -745,7 +754,7 @@ def test_extend_creates_span_without_sensitive_attributes_when_disabled(mock_tra
     expected_request_attributes = {
         "gen_ai.operation.name": "extend_video",
         "gen_ai.provider.name": "xai",
-        "server.address": "api.x.ai",
+        **_span_server_attrs(client),
         "gen_ai.request.model": "grok-imagine-video",
         "gen_ai.output.type": "video",
     }
