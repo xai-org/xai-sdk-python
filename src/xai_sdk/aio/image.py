@@ -20,6 +20,9 @@ from ..proto import batch_pb2, image_pb2
 from ..telemetry import get_tracer
 from ..types import ImageGenerationModel
 
+# Same bound as the sync download in xai_sdk/sync/image.py.
+IMAGE_DOWNLOAD_TIMEOUT = 5
+
 tracer = get_tracer(__name__)
 
 
@@ -363,6 +366,7 @@ class ImageResponse(BaseImageResponse):
                 "GET",
                 self.url,
                 headers={"User-Agent": USER_AGENT},
+                timeout=aiohttp.ClientTimeout(total=IMAGE_DOWNLOAD_TIMEOUT),
             ) as session:
                 session.raise_for_status()
                 return await session.read()

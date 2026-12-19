@@ -1,6 +1,7 @@
 import datetime
 from unittest import mock
 
+import aiohttp
 import pytest
 import pytest_asyncio
 from google.protobuf import timestamp_pb2
@@ -782,3 +783,58 @@ def test_image_response_public_url_none_when_no_file_output():
     response = BaseImageResponse(proto, 0)
     assert response.public_url is None
     assert response.public_url_error is None
+
+
+class _FakeDownloadSession:
+    def __init__(self, payload: bytes = b"jpeg-bytes") -> None:
+        self._payload = payload
+        self.raise_for_status_called = False
+
+    def raise_for_status(self) -> None:
+        self.raise_for_status_called = True
+
+    async def read(self) -> bytes:
+        return self._payload
+
+    async def __aenter__(self) -> "_FakeDownloadSession":
+        return self
+
+    async def __aexit__(self, *exc_info) -> bool:
+        return False
+
+
+@pytest.mark.asyncio
+async def test_image_download_is_bounded_by_a_timeout():
+    """A slow image host must not hold the coroutine forever."""
+    from xai_sdk.aio.image import ImageResponse as AsyncImageResponse
+
+    proto = image_pb2.ImageResponse()
+    image = proto.images.add()
+    image.url = "https://example.com/cat.png"
+
+    session = _FakeDownloadSession()
+    with mock.patch("xai_sdk.aio.image.aiohttp.request", return_value=session) as request:
+        data = await AsyncImageResponse(proto, 0).image
+
+    assert data == b"jpeg-bytes"
+    assert session.raise_for_status_called
+    _, kwargs = request.call_args
+    timeout = kwargs.get("timeout")
+    assert isinstance(timeout, aiohttp.ClientTimeout), "download has no timeout"
+    assert timeout.total == 5
+
+
+@pytest.mark.asyncio
+async def test_base64_image_is_not_downloaded():
+    """An inline image never reaches the network."""
+    from xai_sdk.aio.image import ImageResponse as AsyncImageResponse
+
+    proto = image_pb2.ImageResponse()
+    image = proto.images.add()
+    image.base64 = "data:image/jpeg;base64,aW5saW5lLWJ5dGVz"
+
+    with mock.patch("xai_sdk.aio.image.aiohttp.request") as request:
+        data = await AsyncImageResponse(proto, 0).image
+
+    assert data == b"inline-bytes"
+    request.assert_not_called()
