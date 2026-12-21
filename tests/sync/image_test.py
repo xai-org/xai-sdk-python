@@ -130,6 +130,31 @@ def test_sample_rejects_invalid_quality(client: Client):
         client.image.sample(prompt="foo", model="grok-imagine-image-2.0", quality="ultra")  # type: ignore[arg-type]
 
 
+def test_sample_passes_aspect_ratio_auto(client: Client):
+    server.clear_last_image_request()
+
+    client.image.sample(
+        prompt="foo",
+        model="grok-imagine-image-2.0",
+        aspect_ratio="auto",
+    )
+
+    request = server.get_last_image_request()
+    assert request is not None
+    assert request.HasField("aspect_ratio")
+    assert request.aspect_ratio == image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_AUTO
+
+
+def test_sample_quality_auto_omits_quality(client: Client):
+    server.clear_last_image_request()
+
+    client.image.sample(prompt="foo", model="grok-imagine-image-2.0", quality="auto")
+
+    request = server.get_last_image_request()
+    assert request is not None
+    assert not request.HasField("quality")
+
+
 def test_quality_included_in_span_request_attributes():
     request = _make_generate_request(prompt="foo", model="grok-imagine-image-2.0", quality="medium")
     attributes = _make_span_request_attributes(request)
@@ -138,6 +163,18 @@ def test_quality_included_in_span_request_attributes():
 
 def test_quality_omitted_from_span_request_attributes_by_default():
     request = _make_generate_request(prompt="foo", model="grok-imagine-image")
+    attributes = _make_span_request_attributes(request)
+    assert "gen_ai.request.image.quality" not in attributes
+
+
+def test_aspect_ratio_auto_included_in_span_request_attributes():
+    request = _make_generate_request(prompt="foo", model="grok-imagine-image-2.0", aspect_ratio="auto")
+    attributes = _make_span_request_attributes(request)
+    assert attributes["gen_ai.request.image.aspect_ratio"] == "auto"
+
+
+def test_quality_auto_omitted_from_span_request_attributes():
+    request = _make_generate_request(prompt="foo", model="grok-imagine-image-2.0", quality="auto")
     attributes = _make_span_request_attributes(request)
     assert "gen_ai.request.image.quality" not in attributes
 
@@ -540,6 +577,12 @@ def test_prepare_omits_quality_by_default(client: Client):
 def test_prepare_rejects_invalid_quality(client: Client):
     with pytest.raises(ValueError, match="Invalid image quality"):
         client.image.prepare(prompt="foo", model="grok-imagine-image-2.0", quality="ultra")  # type: ignore[arg-type]
+
+
+def test_prepare_quality_auto_omits_quality(client: Client):
+    batch_req = client.image.prepare(prompt="foo", model="grok-imagine-image-2.0", quality="auto")
+
+    assert not batch_req.image_request.HasField("quality")
 
 
 def test_sample_passes_storage_options(client: Client):

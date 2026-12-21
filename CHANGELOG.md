@@ -3,6 +3,10 @@
 ## [Unreleased]
 ### Added
 - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+- Image generation now accepts `aspect_ratio="auto"` and `quality="auto"`. `quality="auto"` omits the field so the server can apply the documented default.
+
+### Fixed
+- Image `quality` docs now match the API: allowed values include `"auto"`, and the default when omitted is `"auto"` rather than `"medium"`.
 
 ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
 ### Added

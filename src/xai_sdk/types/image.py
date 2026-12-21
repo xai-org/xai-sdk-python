@@ -17,6 +17,7 @@ ImageAspectRatio: TypeAlias = Literal[
     "20:9",
     "1:2",
     "2:1",
+    "auto",
 ]
 ImageResolution: TypeAlias = Literal["1k", "2k"]
-ImageQuality: TypeAlias = Literal["low", "medium"]
+ImageQuality: TypeAlias = Literal["low", "medium", "auto"]
