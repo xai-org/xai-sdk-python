@@ -1319,6 +1319,11 @@ class _ResponseProtoDecorator(ProtoDecorator[chat_pb2.GetChatCompletionResponse]
                 self._encrypted_content_buffers[c.index].append(c.delta.encrypted_content)
                 self._proto_in_sync = False
 
+            # Stream chunks carry per-token logprobs; append them so the accumulated
+            # response keeps the same scores as sample() and the raw chunk.
+            if c.HasField("logprobs"):
+                choice.logprobs.content.extend(c.logprobs.content)
+
 
 class Response(_ResponseProtoDecorator):
     """Response of a chat request."""
