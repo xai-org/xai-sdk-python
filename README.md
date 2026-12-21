@@ -58,7 +58,7 @@ sync_client = Client()
 async_client = AsyncClient()
 ```
 
-If you prefer to explicitly pass the API key, you can do so using `os.getenv` or by loading it from a `.env` file using the `python-dotenv` package:
+If you prefer to explicitly pass the API key, you can do so using `os.getenv` or by loading it from a `.env` file. The `.env` example below uses the optional [`python-dotenv`](https://pypi.org/project/python-dotenv/) package, which is not installed by `xai-sdk`. Install it first with `pip install python-dotenv` (or `uv add python-dotenv`):
 
 ```python
 import os
