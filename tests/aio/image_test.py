@@ -140,6 +140,33 @@ async def test_sample_rejects_invalid_quality(client: AsyncClient):
         await client.image.sample(prompt="foo", model="grok-imagine-image-2.0", quality="ultra")  # type: ignore[arg-type]
 
 
+@pytest.mark.asyncio(loop_scope="session")
+async def test_sample_passes_aspect_ratio_auto(client: AsyncClient):
+    server.clear_last_image_request()
+
+    await client.image.sample(
+        prompt="foo",
+        model="grok-imagine-image-2.0",
+        aspect_ratio="auto",
+    )
+
+    request = server.get_last_image_request()
+    assert request is not None
+    assert request.HasField("aspect_ratio")
+    assert request.aspect_ratio == image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_AUTO
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_sample_quality_auto_omits_quality(client: AsyncClient):
+    server.clear_last_image_request()
+
+    await client.image.sample(prompt="foo", model="grok-imagine-image-2.0", quality="auto")
+
+    request = server.get_last_image_request()
+    assert request is not None
+    assert not request.HasField("quality")
+
+
 def test_quality_included_in_span_request_attributes():
     request = _make_generate_request(prompt="foo", model="grok-imagine-image-2.0", quality="medium")
     attributes = _make_span_request_attributes(request)
@@ -546,6 +573,13 @@ async def test_prepare_omits_quality_by_default(client: AsyncClient):
 async def test_prepare_rejects_invalid_quality(client: AsyncClient):
     with pytest.raises(ValueError, match="Invalid image quality"):
         client.image.prepare(prompt="foo", model="grok-imagine-image-2.0", quality="ultra")  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_prepare_quality_auto_omits_quality(client: AsyncClient):
+    batch_req = client.image.prepare(prompt="foo", model="grok-imagine-image-2.0", quality="auto")
+
+    assert not batch_req.image_request.HasField("quality")
 
 
 @pytest.mark.asyncio(loop_scope="session")

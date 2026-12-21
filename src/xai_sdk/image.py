@@ -25,6 +25,7 @@ _IMAGE_ASPECT_RATIO_MAP: dict[ImageAspectRatio, image_pb2.ImageAspectRatio] = {
     "20:9": image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_20_9,
     "1:2": image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_1_2,
     "2:1": image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_2_1,
+    "auto": image_pb2.ImageAspectRatio.IMG_ASPECT_RATIO_AUTO,
 }
 
 
@@ -238,7 +239,9 @@ def _make_generate_request(
         request.aspect_ratio = convert_image_aspect_ratio_to_pb(aspect_ratio)
     if resolution is not None:
         request.resolution = convert_image_resolution_to_pb(resolution)
-    if quality is not None:
+    # "auto" is the documented default. The proto has no AUTO quality enum, so
+    # omit the field and let the server choose, same as leaving quality unset.
+    if quality is not None and quality != "auto":
         request.quality = convert_image_quality_to_pb(quality)
     if storage_options is not None:
         request.storage_options.CopyFrom(_resolve_storage_options_pb(storage_options))

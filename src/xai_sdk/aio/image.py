@@ -76,9 +76,9 @@ class Client(BaseClient):
             aspect_ratio: The aspect ratio of the image to generate.
             resolution: The image resolution to generate ("1k" or "2k").
             quality: Control generation quality with the optional quality
-                parameter. Allowed values are ``"low"`` and ``"medium"``. When
-                omitted, the default is ``"medium"``. The parameter is only
-                supported for ``grok-imagine-image-2.0``.
+                parameter. Allowed values are ``"low"``, ``"medium"``, and
+                ``"auto"``. When omitted, the default is ``"auto"``. The
+                parameter is only supported for ``grok-imagine-image-2.0``.
             storage_options: Persist the result to the Files API. Accepts a dict
                 with a required ``filename`` and optional ``expires_after`` and ``public_url`` keys.
                 Set ``public_url`` to also create a publicly shareable URL.
@@ -183,6 +183,7 @@ class Client(BaseClient):
             - `"base64"`: The image is returned as a base64-encoded string.
             defaults to `"url"` if not specified.
             aspect_ratio: The aspect ratio of the image to generate. One of:
+            - `"auto"`
             - `"1:1"`
             - `"16:9"`
             - `"9:16"`
@@ -202,9 +203,9 @@ class Client(BaseClient):
             - `"2k"`: ~4 megapixels total. Dimensions vary by aspect ratio.
             Only supported for grok-imagine models.
             quality: Control generation quality with the optional quality
-                parameter. Allowed values are ``"low"`` and ``"medium"``. When
-                omitted, the default is ``"medium"``. The parameter is only
-                supported for ``grok-imagine-image-2.0``.
+                parameter. Allowed values are ``"low"``, ``"medium"``, and
+                ``"auto"``. When omitted, the default is ``"auto"``. The
+                parameter is only supported for ``grok-imagine-image-2.0``.
             storage_options: Persist the result to the Files API. Accepts a dict
                 with a required ``filename`` and optional ``expires_after`` and ``public_url`` keys.
                 Set ``public_url`` to also create a publicly shareable URL.
@@ -289,6 +290,7 @@ class Client(BaseClient):
             - `"base64"`: The image is returned as a base64-encoded string.
             defaults to `"url"` if not specified.
             aspect_ratio: The aspect ratio of the image to generate. One of:
+            - `"auto"`
             - `"1:1"`
             - `"16:9"`
             - `"9:16"`
@@ -308,9 +310,9 @@ class Client(BaseClient):
             - `"2k"`: ~4 megapixels total. Dimensions vary by aspect ratio.
             Only supported for grok-imagine models.
             quality: Control generation quality with the optional quality
-                parameter. Allowed values are ``"low"`` and ``"medium"``. When
-                omitted, the default is ``"medium"``. The parameter is only
-                supported for ``grok-imagine-image-2.0``.
+                parameter. Allowed values are ``"low"``, ``"medium"``, and
+                ``"auto"``. When omitted, the default is ``"auto"``. The
+                parameter is only supported for ``grok-imagine-image-2.0``.
             storage_options: Persist the results to the Files API. Accepts a dict
                 with a required ``filename`` and optional ``expires_after`` and ``public_url`` keys.
                 Set ``public_url`` to also create a publicly shareable URL.
