@@ -4,6 +4,9 @@
 ### Added
 - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
 
+### Fixed
+- `chat.create(agent_count=...)` now accepts protobuf `AgentCount` enum values (`AGENT_COUNT_4` and `AGENT_COUNT_16`) in addition to the integer literals `4` and `16`.
+
 ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
 ### Added
 - Added a `guidelines` parameter to `client.chat.create` for custom moderation controls. Each entry is a dict such as `{"type": "policy", "category": "violence", "behavior": "decline"}`, the same shape as the REST `guidelines` field. The categories are `nsfw`, `violence`, and `profanity`, and the behavior is `decline`. A category you omit keeps the model's default behavior. An unknown category or behavior raises `ValueError`. The API returns `INVALID_ARGUMENT` for a repeated category or a request that cannot use guidelines, such as a multi-agent model, `stop`, or `defer()`.
