@@ -2136,3 +2136,119 @@ async def test_chat_compact_then_continue(client: AsyncClient):
     assert response.content == "Hello, this is a test response!"
     # compaction message + new user message
     assert len(chat.messages) == 2
+
+
+async def _async_chunks(chunks: list[chat_pb2.GetChatCompletionChunk]):
+    for chunk in chunks:
+        yield chunk
+
+
+def _stream_chunks(*deltas_by_chunk: list[chat_pb2.CompletionOutputChunk]) -> list[chat_pb2.GetChatCompletionChunk]:
+    return [chat_pb2.GetChatCompletionChunk(outputs=outputs) for outputs in deltas_by_chunk]
+
+
+def _mock_stream_chat(chunks: list[chat_pb2.GetChatCompletionChunk]):
+    chat = AsyncClient(api_key="unused").chat.create(model="test")
+    chat.append(user("test"))
+    chat._stub = mock.Mock()
+    chat._stub.GetCompletionChunk.return_value = _async_chunks(chunks)
+    return chat
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stream_preserves_role_when_follow_up_delta_omits_role():
+    """A content-only follow-up delta must keep ROLE_ASSISTANT and the full accumulated content."""
+    chat = _mock_stream_chat(
+        _stream_chunks(
+            [
+                chat_pb2.CompletionOutputChunk(
+                    index=0, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")
+                )
+            ],
+            [chat_pb2.CompletionOutputChunk(index=0, delta=chat_pb2.Delta(content="!"))],
+        )
+    )
+
+    snapshots = [
+        (response.role, response.content, response.proto.outputs[0].message.content)
+        async for response, _ in chat.stream()
+    ]
+
+    assert snapshots == [
+        ("ROLE_ASSISTANT", "Hello", "Hello"),
+        ("ROLE_ASSISTANT", "Hello!", "Hello!"),
+    ]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stream_updates_role_when_later_delta_sets_role():
+    """A later delta that supplies a valid role still updates the accumulated role."""
+    chat = _mock_stream_chat(
+        _stream_chunks(
+            [
+                chat_pb2.CompletionOutputChunk(
+                    index=0, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")
+                )
+            ],
+            [chat_pb2.CompletionOutputChunk(index=0, delta=chat_pb2.Delta(role=chat_pb2.ROLE_USER, content="!"))],
+        )
+    )
+
+    last_response = None
+    async for response, _ in chat.stream():
+        last_response = response
+
+    assert last_response is not None
+    assert last_response.proto.outputs[0].message.role == chat_pb2.ROLE_USER
+    assert last_response.proto.outputs[0].message.content == "Hello!"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stream_first_delta_without_role_defaults_to_invalid_role():
+    """A first chunk that omits role should leave the streamed response at INVALID_ROLE."""
+    chat = _mock_stream_chat(
+        _stream_chunks(
+            [chat_pb2.CompletionOutputChunk(index=0, delta=chat_pb2.Delta(content="Hello"))],
+        )
+    )
+
+    last_response = None
+    async for response, _ in chat.stream():
+        last_response = response
+
+    assert last_response is not None
+    assert last_response.proto.outputs[0].message.role == chat_pb2.INVALID_ROLE
+    assert last_response.role == "INVALID_ROLE"
+    assert last_response.content == ""
+    assert last_response.proto.outputs[0].message.content == "Hello"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stream_preserves_roles_independently_across_output_indices():
+    """Multi-output streams keep each index's role when later deltas omit role."""
+    chat = _mock_stream_chat(
+        _stream_chunks(
+            [
+                chat_pb2.CompletionOutputChunk(
+                    index=0, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")
+                ),
+                chat_pb2.CompletionOutputChunk(
+                    index=1, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="World")
+                ),
+            ],
+            [
+                chat_pb2.CompletionOutputChunk(index=0, delta=chat_pb2.Delta(content="!")),
+                chat_pb2.CompletionOutputChunk(index=1, delta=chat_pb2.Delta(content="?")),
+            ],
+        )
+    )
+
+    last_response = None
+    async for response, _ in chat.stream():
+        last_response = response
+
+    assert last_response is not None
+    assert last_response.proto.outputs[0].message.role == chat_pb2.ROLE_ASSISTANT
+    assert last_response.proto.outputs[1].message.role == chat_pb2.ROLE_ASSISTANT
+    assert Response(last_response.proto, 0).content == "Hello!"
+    assert Response(last_response.proto, 1).content == "World?"
