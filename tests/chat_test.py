@@ -1,5 +1,8 @@
+from typing import Any
+
 import pytest
 
+from xai_sdk import AsyncClient, Client
 from xai_sdk.chat import CompactContextResponse, Response, _agent_count_to_proto, developer
 from xai_sdk.proto import chat_pb2, sample_pb2, usage_pb2
 from xai_sdk.tools import get_tool_call_type
@@ -716,10 +719,25 @@ def test_agent_count_to_proto_16():
     assert _agent_count_to_proto(16) == chat_pb2.AgentCount.AGENT_COUNT_16
 
 
-def test_agent_count_to_proto_invalid():
+@pytest.mark.parametrize(
+    ("agent_count", "expected"),
+    [
+        (chat_pb2.AgentCount.AGENT_COUNT_4, chat_pb2.AgentCount.AGENT_COUNT_4),
+        (chat_pb2.AgentCount.AGENT_COUNT_16, chat_pb2.AgentCount.AGENT_COUNT_16),
+        (1, chat_pb2.AgentCount.AGENT_COUNT_4),
+        (2, chat_pb2.AgentCount.AGENT_COUNT_16),
+    ],
+)
+def test_agent_count_to_proto_accepts_protobuf_enum_values(agent_count: int, expected: int):
+    """Protobuf AgentCount values are ints 1 and 2 and must be accepted as-is."""
+    assert _agent_count_to_proto(agent_count) == expected
+
+
+@pytest.mark.parametrize("agent_count", [0, 3, 8, -1, True, False])
+def test_agent_count_to_proto_invalid(agent_count: int):
     """Test that an invalid agent_count raises ValueError."""
     with pytest.raises(ValueError, match="Invalid agent count"):
-        _agent_count_to_proto(8)
+        _agent_count_to_proto(agent_count)
 
 
 def test_agent_count_on_request_proto():
@@ -735,6 +753,51 @@ def test_agent_count_on_request_proto():
         agent_count=chat_pb2.AgentCount.AGENT_COUNT_16,
     )
     assert request.agent_count == chat_pb2.AgentCount.AGENT_COUNT_16
+
+
+def _offline_sync_client() -> Client:
+    return Client(api_key="unused", api_host="localhost:1", use_insecure_channel=True)
+
+
+def _offline_async_client() -> AsyncClient:
+    return AsyncClient(api_key="unused", api_host="localhost:1", use_insecure_channel=True)
+
+
+@pytest.mark.parametrize(
+    ("agent_count", "expected"),
+    [
+        (4, chat_pb2.AgentCount.AGENT_COUNT_4),
+        (16, chat_pb2.AgentCount.AGENT_COUNT_16),
+        (chat_pb2.AgentCount.AGENT_COUNT_4, chat_pb2.AgentCount.AGENT_COUNT_4),
+        (chat_pb2.AgentCount.AGENT_COUNT_16, chat_pb2.AgentCount.AGENT_COUNT_16),
+        (1, chat_pb2.AgentCount.AGENT_COUNT_4),
+        (2, chat_pb2.AgentCount.AGENT_COUNT_16),
+    ],
+)
+def test_chat_create_accepts_agent_count_literals_and_protobuf_enums(agent_count: Any, expected: int):
+    """chat.create must accept both public literals and protobuf AgentCount enum values."""
+    sync_chat = _offline_sync_client().chat.create(model="grok-3", agent_count=agent_count)
+    async_chat = _offline_async_client().chat.create(model="grok-3", agent_count=agent_count)
+
+    assert sync_chat.proto.agent_count == expected
+    assert async_chat.proto.agent_count == expected
+    assert sync_chat.proto.HasField("agent_count")
+    assert async_chat.proto.HasField("agent_count")
+
+
+def test_chat_create_agent_count_none_leaves_field_unset():
+    """Omitting agent_count should leave the proto field unset."""
+    chat = _offline_sync_client().chat.create(model="grok-3")
+    assert chat.proto.agent_count == chat_pb2.AgentCount.AGENT_COUNT_UNSPECIFIED
+    assert not chat.proto.HasField("agent_count")
+
+
+@pytest.mark.parametrize("agent_count", [0, 3, 8, -1, True, False])
+def test_chat_create_rejects_invalid_agent_count(agent_count: Any):
+    """Invalid agent_count values must raise before a request is built."""
+    client = _offline_sync_client()
+    with pytest.raises(ValueError, match="Invalid agent count"):
+        client.chat.create(model="grok-3", agent_count=agent_count)
 
 
 def test_compact_context_response_id():

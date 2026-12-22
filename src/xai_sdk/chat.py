@@ -187,7 +187,9 @@ class BaseClient(abc.ABC, Generic[T]):
                 Check the `IncludeOption` enum for all possible values.
                 Defaults to None.
             agent_count: The number of agents to use for multi-agent models.
-                Possible values are `4` and `16`. Defaults to None (server-side default).
+                Possible values are `4` and `16`, or the corresponding protobuf enum values
+                `chat_pb2.AgentCount.AGENT_COUNT_4` and `chat_pb2.AgentCount.AGENT_COUNT_16`.
+                Defaults to None (server-side default).
             batch_request_id: An optional user-provided identifier for the batch request. **If provided, it must be
               unique within the batch.**Used to identify the corresponding result when the response is returned to the
               user.
@@ -993,9 +995,20 @@ def _guideline_to_proto(guideline: Union[Guideline, chat_pb2.Guideline]) -> chat
 
 
 def _agent_count_to_proto(agent_count: int) -> chat_pb2.AgentCount:
-    """Converts an `AgentCount` literal to a proto."""
+    """Converts an `AgentCount` literal or protobuf enum value to a proto.
+
+    Protobuf `AgentCount` values are plain integers (`AGENT_COUNT_4` is `1` and
+    `AGENT_COUNT_16` is `2`), so they are accepted alongside the public literals
+    `4` and `16`.
+    """
+    if isinstance(agent_count, bool):
+        raise ValueError(f"Invalid agent count: {agent_count}. Must be one of: {list(AgentCountMap.keys())}")
     if agent_count in AgentCountMap:
         return AgentCountMap[agent_count]
+    if agent_count == chat_pb2.AgentCount.AGENT_COUNT_4:
+        return chat_pb2.AgentCount.AGENT_COUNT_4
+    if agent_count == chat_pb2.AgentCount.AGENT_COUNT_16:
+        return chat_pb2.AgentCount.AGENT_COUNT_16
     raise ValueError(f"Invalid agent count: {agent_count}. Must be one of: {list(AgentCountMap.keys())}")
 
 
