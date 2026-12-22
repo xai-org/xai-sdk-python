@@ -3,6 +3,10 @@
 ## [Unreleased]
 ### Added
 - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+- Added `grok-imagine-video-1.5-lite` to the `VideoGenerationModel` known-model type literal
+
+### Changed
+- Model type literals now match the current public model catalog: removed retired `grok-4-0709`, `grok-4-1-fast-reasoning`, `grok-4-fast-reasoning`, `grok-4-1-fast-non-reasoning`, `grok-4-fast-non-reasoning`, `grok-3`, `grok-code-fast-1`, and `grok-build-0.1` from `ChatModel`, and removed retired `grok-imagine-image-quality` from `ImageGenerationModel`. These literals are type hints for editor autocomplete only — alias strings continue to work when passed to the API.
 
 ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
 ### Added
