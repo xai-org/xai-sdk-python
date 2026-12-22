@@ -938,3 +938,85 @@ def test_append_compact_context_response_clears_existing_messages():
     assert len(chat.messages) == 1
     assert chat.messages[0].role == chat_pb2.MessageRole.ROLE_USER
     assert chat.messages[0].encrypted_content == "blob"
+
+
+def _empty_stream_response() -> Response:
+    return Response(chat_pb2.GetChatCompletionResponse(outputs=[chat_pb2.CompletionOutput()]), 0)
+
+
+def _chunk(index: int, delta: chat_pb2.Delta) -> chat_pb2.GetChatCompletionChunk:
+    return chat_pb2.GetChatCompletionChunk(outputs=[chat_pb2.CompletionOutputChunk(index=index, delta=delta)])
+
+
+def test_process_chunk_preserves_role_when_follow_up_delta_omits_role():
+    """Content-only follow-up deltas must not clobber the accumulated assistant role."""
+    response = _empty_stream_response()
+
+    response.process_chunk(_chunk(0, chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")))
+    assert response.role == "ROLE_ASSISTANT"
+    assert response.content == "Hello"
+
+    response.process_chunk(_chunk(0, chat_pb2.Delta(content="!")))
+    assert response.proto.outputs[0].message.role == chat_pb2.ROLE_ASSISTANT
+    assert response.role == "ROLE_ASSISTANT"
+    assert response.content == "Hello!"
+    assert response.proto.outputs[0].message.content == "Hello!"
+
+
+def test_process_chunk_updates_role_when_later_delta_sets_role():
+    """A later delta that supplies a valid role still updates the accumulated role."""
+    response = _empty_stream_response()
+
+    response.process_chunk(_chunk(0, chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")))
+    response.process_chunk(_chunk(0, chat_pb2.Delta(role=chat_pb2.ROLE_USER, content="!")))
+
+    assert response.proto.outputs[0].message.role == chat_pb2.ROLE_USER
+    assert response.proto.outputs[0].message.content == "Hello!"
+
+
+def test_process_chunk_first_delta_without_role_defaults_to_invalid_role():
+    """A first chunk that omits role should leave the output at INVALID_ROLE."""
+    response = _empty_stream_response()
+
+    response.process_chunk(_chunk(0, chat_pb2.Delta(content="Hello")))
+
+    assert response.proto.outputs[0].message.role == chat_pb2.INVALID_ROLE
+    assert response.role == "INVALID_ROLE"
+    assert response.content == ""
+    assert response.proto.outputs[0].message.content == "Hello"
+
+
+def test_process_chunk_preserves_roles_independently_across_output_indices():
+    """Each output index keeps its own role when later deltas omit role."""
+    response = Response(
+        chat_pb2.GetChatCompletionResponse(
+            outputs=[chat_pb2.CompletionOutput(index=0), chat_pb2.CompletionOutput(index=1)]
+        ),
+        None,
+    )
+
+    response.process_chunk(
+        chat_pb2.GetChatCompletionChunk(
+            outputs=[
+                chat_pb2.CompletionOutputChunk(
+                    index=0, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="Hello")
+                ),
+                chat_pb2.CompletionOutputChunk(
+                    index=1, delta=chat_pb2.Delta(role=chat_pb2.ROLE_ASSISTANT, content="World")
+                ),
+            ]
+        )
+    )
+    response.process_chunk(
+        chat_pb2.GetChatCompletionChunk(
+            outputs=[
+                chat_pb2.CompletionOutputChunk(index=0, delta=chat_pb2.Delta(content="!")),
+                chat_pb2.CompletionOutputChunk(index=1, delta=chat_pb2.Delta(content="?")),
+            ]
+        )
+    )
+
+    assert response.proto.outputs[0].message.role == chat_pb2.ROLE_ASSISTANT
+    assert response.proto.outputs[1].message.role == chat_pb2.ROLE_ASSISTANT
+    assert Response(response.proto, 0).content == "Hello!"
+    assert Response(response.proto, 1).content == "World?"

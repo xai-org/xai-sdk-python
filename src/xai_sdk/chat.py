@@ -1300,7 +1300,10 @@ class _ResponseProtoDecorator(ProtoDecorator[chat_pb2.GetChatCompletionResponse]
         for c in chunk.outputs:
             choice = self._proto.outputs[c.index]
             choice.index = c.index
-            choice.message.role = c.delta.role
+            # Content-only deltas omit role, which protobuf defaults to INVALID_ROLE.
+            # Keep the role already accumulated for this output index in that case.
+            if c.delta.role != chat_pb2.MessageRole.INVALID_ROLE:
+                choice.message.role = c.delta.role
             choice.message.tool_calls.extend(c.delta.tool_calls)
             # c.delta.citations represents the inline citations on this chunk
             choice.message.citations.extend(c.delta.citations)
