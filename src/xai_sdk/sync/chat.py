@@ -346,19 +346,21 @@ class Chat(BaseChat):
             >>> print(parsed.text)
             "hello"
         """
-        self.proto.response_format.CopyFrom(
-            chat_pb2.ResponseFormat(
-                format_type=chat_pb2.FormatType.FORMAT_TYPE_JSON_SCHEMA,
-                schema=json.dumps(shape.model_json_schema()),
-            )
+        # Build the request first so a request rejected locally leaves the chat's response format unchanged.
+        request = self._make_request(1)
+        response_format = chat_pb2.ResponseFormat(
+            format_type=chat_pb2.FormatType.FORMAT_TYPE_JSON_SCHEMA,
+            schema=json.dumps(shape.model_json_schema()),
         )
+        self.proto.response_format.CopyFrom(response_format)
+        request.response_format.CopyFrom(response_format)
 
         with tracer.start_as_current_span(
             name=f"chat.parse {self._proto.model}",
             kind=SpanKind.CLIENT,
             attributes=self._make_span_request_attributes(),
         ) as span:
-            response = self._stub.GetCompletion(self._make_request(1))
+            response = self._stub.GetCompletion(request)
             index = None if self._uses_server_side_tools() else 0
             index = self._auto_detect_multi_output_mode(index, response.outputs)
             r = Response(response, index)
