@@ -506,6 +506,24 @@ def test_structured_output_parse(client: Client):
     assert receipt.temperature == 20
 
 
+def test_parse_rejected_locally_keeps_response_format(client: Client):
+    class Original(BaseModel):
+        message: str
+
+    class Temporary(BaseModel):
+        count: int
+
+    chat = client.chat.create("grok-3-latest", response_format=Original)
+    configured = chat_pb2.ResponseFormat()
+    configured.CopyFrom(chat.proto.response_format)
+
+    # No messages yet, so the request is rejected before any RPC is made.
+    with pytest.raises(ValueError, match="No messages provided"):
+        chat.parse(Temporary)
+
+    assert chat.proto.response_format == configured
+
+
 def test_structured_output_chat_create(client: Client):
     class Weather(BaseModel):
         city: str
