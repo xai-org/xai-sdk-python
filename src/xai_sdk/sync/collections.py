@@ -461,7 +461,7 @@ class Client(BaseClient):
         ) as span:
             span.set_attribute("collection.id", collection_id)
             span.set_attribute("file.id", file_id)
-            return self._collections_stub.AddDocumentToCollection(
+            self._collections_stub.AddDocumentToCollection(
                 collections_pb2.AddDocumentToCollectionRequest(
                     collection_id=collection_id,
                     file_id=file_id,

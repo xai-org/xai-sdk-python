@@ -761,11 +761,12 @@ def test_add_existing_document_to_collection(client: Client):
     )
 
     # Add the previously uploaded document to a different collection.
-    client.collections.add_existing_document(
+    result = client.collections.add_existing_document(
         "test-collection-1",
         document_metadata.file_metadata.file_id,
         fields,
     )
+    assert result is None
 
     response = client.collections.get_document(
         document_metadata.file_metadata.file_id,
