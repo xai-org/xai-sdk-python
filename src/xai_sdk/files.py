@@ -106,6 +106,61 @@ ProgressCallback = Union[Callable[[int, int], None], Callable[[int], None], Prog
 BatchUploadCallback = Callable[[int, Union[str, BinaryIO], Union["files_pb2.File", BaseException]], None]
 
 
+def _upload_reraising_chunk_errors(
+    upload_file: Callable[[Iterator[files_pb2.UploadFileChunk]], files_pb2.File],
+    chunks: Iterator[files_pb2.UploadFileChunk],
+) -> files_pb2.File:
+    """Calls `upload_file(chunks)` and re-raises an exception raised while producing the chunks.
+
+    gRPC consumes a client-streaming request iterator itself and hides its exceptions behind
+    `RpcError(UNKNOWN, "Exception iterating requests!")`, so a read error would never reach the caller.
+    """
+    errors: list[Exception] = []
+
+    def recorded() -> Iterator[files_pb2.UploadFileChunk]:
+        try:
+            yield from chunks
+        except Exception as e:
+            errors.append(e)
+            raise
+
+    try:
+        return upload_file(recorded())
+    except grpc.RpcError as e:
+        # Only replace the UNKNOWN status gRPC reports for a failed request iterator; a status sent
+        # by the server is passed through even if a chunk failed after it arrived.
+        if errors and isinstance(e, grpc.Call) and e.code() == grpc.StatusCode.UNKNOWN:
+            raise errors[0] from None
+        raise
+
+
+async def _async_upload_reraising_chunk_errors(
+    upload_file: Callable[[AsyncIterator[files_pb2.UploadFileChunk]], Any],
+    chunks: AsyncIterator[files_pb2.UploadFileChunk],
+) -> files_pb2.File:
+    """Async variant of `_upload_reraising_chunk_errors`.
+
+    The aio stack cancels the call when the request iterator raises, which surfaces as
+    `asyncio.CancelledError` instead of the original exception.
+    """
+    errors: list[Exception] = []
+
+    async def recorded() -> AsyncIterator[files_pb2.UploadFileChunk]:
+        try:
+            async for chunk in chunks:
+                yield chunk
+        except Exception as e:
+            errors.append(e)
+            raise
+
+    try:
+        return await upload_file(recorded())
+    except asyncio.CancelledError:
+        if errors:
+            raise errors[0] from None
+        raise
+
+
 class BaseClient:
     """Base Client for interacting with the `Files` API."""
 

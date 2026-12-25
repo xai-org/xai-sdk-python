@@ -17,6 +17,7 @@ from ..files import (
     _expires_after_to_seconds,
     _order_to_pb,
     _sort_by_to_pb,
+    _upload_reraising_chunk_errors,
 )
 from ..proto import files_pb2
 from ..telemetry import get_tracer
@@ -142,7 +143,7 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            res = self._stub.UploadFile(chunks)
+            res = _upload_reraising_chunk_errors(self._stub.UploadFile, chunks)
             if not should_disable_sensitive_attributes():
                 span.set_attribute("file.id", res.id)
                 span.set_attribute("file.name", res.filename)
