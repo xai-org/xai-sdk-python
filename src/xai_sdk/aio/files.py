@@ -15,6 +15,7 @@ from ..files import (
     _async_chunk_file_data,
     _async_chunk_file_from_fileobj,
     _async_chunk_file_from_path,
+    _async_upload_reraising_chunk_errors,
     _expires_after_to_seconds,
     _order_to_pb,
     _sort_by_to_pb,
@@ -143,7 +144,7 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            res = await self._stub.UploadFile(chunks)
+            res = await _async_upload_reraising_chunk_errors(self._stub.UploadFile, chunks)
             if not should_disable_sensitive_attributes():
                 span.set_attribute("file.id", res.id)
                 span.set_attribute("file.filename", res.filename)

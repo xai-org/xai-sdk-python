@@ -22,6 +22,8 @@ from xai_sdk.files import (
 )
 from xai_sdk.proto import files_pb2, image_pb2
 
+from .. import server
+
 
 def _extract_file_index_from_chunks(chunks: Iterable[files_pb2.UploadFileChunk]) -> int:
     """Extract file index from chunk content.
@@ -891,3 +893,29 @@ def test_revoke_public_url(client_with_mock_stub: Client, mock_stub):
     assert result.file_id == "file-123"
     assert result.revoked is True
     assert result.public_url == "https://example.com/files/file-123.png"
+
+
+class _FailingReader(io.BytesIO):
+    name = "bad.bin"
+
+    def read(self, size: int | None = -1) -> bytes:  # noqa: ARG002
+        raise OSError("disk read failed")
+
+
+@pytest.fixture(scope="module")
+def server_client():
+    with server.run_test_server() as port:
+        yield Client(api_key=server.API_KEY, api_host=f"localhost:{port}")
+
+
+def test_upload_raises_the_error_from_reading_the_file(server_client: Client):
+    with pytest.raises(OSError, match="disk read failed"):
+        server_client.files.upload(_FailingReader())
+
+
+def test_upload_raises_the_error_from_the_progress_callback(server_client: Client):
+    def on_progress(_uploaded: int, _total: int):
+        raise ValueError("callback failed")
+
+    with pytest.raises(ValueError, match="callback failed"):
+        server_client.files.upload(b"hello", filename="ok.txt", on_progress=on_progress)

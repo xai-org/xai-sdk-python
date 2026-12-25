@@ -15,6 +15,8 @@ from xai_sdk import AsyncClient
 from xai_sdk.files import _chunk_file_from_path
 from xai_sdk.proto import files_pb2
 
+from .. import server
+
 
 @pytest.fixture
 def mock_stub():
@@ -920,3 +922,18 @@ async def test_revoke_public_url(client_with_mock_stub: AsyncClient, mock_stub):
     assert result.file_id == "file-123"
     assert result.revoked is True
     assert result.public_url == "https://example.com/files/file-123.png"
+
+
+class _FailingReader(io.BytesIO):
+    name = "bad.bin"
+
+    def read(self, size: int | None = -1) -> bytes:  # noqa: ARG002
+        raise OSError("disk read failed")
+
+
+@pytest.mark.asyncio
+async def test_upload_raises_the_error_from_reading_the_file():
+    with server.run_test_server() as port:
+        client = AsyncClient(api_key=server.API_KEY, api_host=f"localhost:{port}")
+        with pytest.raises(OSError, match="disk read failed"):
+            await client.files.upload(_FailingReader())
