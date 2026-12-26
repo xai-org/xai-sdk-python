@@ -1078,3 +1078,40 @@ async def test_update_document_creates_span_with_attributes(mock_tracer: mock.Ma
     )
     mock_span.set_attribute.assert_any_call("document.id", document_metadata.file_metadata.file_id)
     mock_span.set_attribute.assert_any_call("document.name", new_name)
+
+
+@mock.patch("xai_sdk.aio.collections.tracer")
+@pytest.mark.asyncio(loop_scope="session")
+async def test_spans_omit_sensitive_attributes_when_disabled(
+    mock_tracer: mock.MagicMock, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("XAI_SDK_DISABLE_SENSITIVE_TELEMETRY_ATTRIBUTES", "1")
+    mock_span = mock.MagicMock()
+    mock_tracer.start_as_current_span.return_value.__enter__.return_value = mock_span
+
+    collection = await client.collections.create(f"test-collection-{uuid.uuid4()}")
+    collection_id = collection.collection_id
+    await client.collections.update(collection_id, name=f"test-collection-{uuid.uuid4()}")
+    document = await client.collections.upload_document(collection_id, "private-name.txt", b"Hello, world!")
+    file_id = document.file_metadata.file_id
+    await client.collections.update_document(collection_id, file_id, name="private-name-2.txt")
+    await client.collections.reindex_document(collection_id, file_id)
+    await client.collections.remove_document(collection_id, file_id)
+    await client.collections.add_existing_document(collection_id, file_id)
+    await client.collections.generate_description(collection_id)
+    await client.collections.delete(collection_id)
+
+    # Spans are still created, but carry only the static operation attributes.
+    span_names = [call.kwargs["name"] for call in mock_tracer.start_as_current_span.call_args_list]
+    assert span_names == [
+        "collections.create_collection",
+        "collections.update_collection",
+        "collections.upload_document",
+        "collections.update_document",
+        "collections.reindex_document",
+        "collections.remove_document",
+        "collections.add_existing_document",
+        "collections.generate_collection_description",
+        "collections.delete_collection",
+    ]
+    mock_span.set_attribute.assert_not_called()

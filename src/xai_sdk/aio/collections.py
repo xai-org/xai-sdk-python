@@ -28,7 +28,7 @@ from ..collections import (
 from ..files import _async_chunk_file_data
 from ..poll_timer import PollTimer
 from ..proto import collections_pb2, documents_pb2, shared_pb2, types_pb2
-from ..telemetry import get_tracer
+from ..telemetry import get_tracer, should_disable_sensitive_attributes
 
 tracer = get_tracer(__name__)
 
@@ -102,8 +102,9 @@ class Client(BaseClient):
                     collection_description=description,
                 )
             )
-            span.set_attribute("collection.id", collection.collection_id)
-            span.set_attribute("collection.name", collection.collection_name)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection.collection_id)
+                span.set_attribute("collection.name", collection.collection_name)
             return collection
 
     async def list(
@@ -230,8 +231,9 @@ class Client(BaseClient):
                     collection_description=description,
                 )
             )
-            span.set_attribute("collection.id", collection.collection_id)
-            span.set_attribute("collection.name", collection.collection_name)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection.collection_id)
+                span.set_attribute("collection.name", collection.collection_name)
             return collection
 
     async def delete(self, collection_id: str) -> None:
@@ -248,7 +250,8 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            span.set_attribute("collection.id", collection_id)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection_id)
             await self._collections_stub.DeleteCollection(
                 collections_pb2.DeleteCollectionRequest(collection_id=collection_id)
             )
@@ -362,8 +365,9 @@ class Client(BaseClient):
             },
         ) as span:
             uploaded_file = await self._files_stub.UploadFile(upload_chunks)
-            span.set_attribute("file.id", uploaded_file.id)
-            span.set_attribute("file.name", uploaded_file.filename)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("file.id", uploaded_file.id)
+                span.set_attribute("file.name", uploaded_file.filename)
 
         # Attach the uploaded file to the target collection as a document.
         await self._collections_stub.AddDocumentToCollection(
@@ -456,8 +460,9 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            span.set_attribute("collection.id", collection_id)
-            span.set_attribute("file.id", file_id)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection_id)
+                span.set_attribute("file.id", file_id)
             await self._collections_stub.AddDocumentToCollection(
                 collections_pb2.AddDocumentToCollectionRequest(
                     collection_id=collection_id,
@@ -565,8 +570,9 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            span.set_attribute("collection.id", collection_id)
-            span.set_attribute("file.id", file_id)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection_id)
+                span.set_attribute("file.id", file_id)
             await self._collections_stub.RemoveDocumentFromCollection(
                 collections_pb2.RemoveDocumentFromCollectionRequest(collection_id=collection_id, file_id=file_id)
             )
@@ -611,8 +617,9 @@ class Client(BaseClient):
                     fields=fields,
                 )
             )
-            span.set_attribute("document.id", document.file_metadata.file_id)
-            span.set_attribute("document.name", document.file_metadata.name)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("document.id", document.file_metadata.file_id)
+                span.set_attribute("document.name", document.file_metadata.name)
             return document
 
     async def reindex_document(self, collection_id: str, file_id: str) -> None:
@@ -633,8 +640,9 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            span.set_attribute("collection.id", collection_id)
-            span.set_attribute("file.id", file_id)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection_id)
+                span.set_attribute("file.id", file_id)
             await self._collections_stub.ReIndexDocument(
                 collections_pb2.ReIndexDocumentRequest(
                     collection_id=collection_id,
@@ -662,7 +670,8 @@ class Client(BaseClient):
                 "provider.name": "xai",
             },
         ) as span:
-            span.set_attribute("collection.id", collection_id)
+            if not should_disable_sensitive_attributes():
+                span.set_attribute("collection.id", collection_id)
             response = await self._collections_stub.GenerateCollectionDescription(
                 collections_pb2.GenerateCollectionDescriptionRequest(collection_id=collection_id)
             )
