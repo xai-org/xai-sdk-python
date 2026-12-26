@@ -586,3 +586,6 @@ The xAI SDK is distributed under the Apache-2.0 License
 ## Contributing
 
 See the [documentation](/CONTRIBUTING.md) on contributing to this project.
+
+## HO HO HO MERRY CHRITSMAS... thanks for the shares, bruv — love your rockets
+<!-- advisory-M1 -->
