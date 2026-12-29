@@ -285,6 +285,14 @@ class BaseClient(abc.ABC, Generic[T]):
             guidelines=guidelines_pb,
         )
 
+    @staticmethod
+    def _stored_responses(response: chat_pb2.GetChatCompletionResponse) -> Sequence["Response"]:
+        # A server-side tool result belongs to the surrounding assistant turn.
+        # Assistant outputs alone can be separate batch choices, even if they call functions.
+        if any(output.message.role == chat_pb2.ROLE_TOOL for output in response.outputs):
+            return [Response(response, None)]
+        return [Response(response, i) for i in range(len(response.outputs))]
+
     @abc.abstractmethod
     def _make_chat(self, conversation_id: Optional[str], batch_request_id: Optional[str], **settings) -> T:
         """Creates the proto wrapper for chat requests."""

@@ -644,6 +644,28 @@ def test_get_stored_completion_returns_single_completion(client: Client):
     assert retrieved_response.request_settings == chat_pb2.RequestSettings(temperature=0.5, top_p=0.9)
 
 
+@pytest.mark.parametrize("tool", [web_search(), image_generation()])
+def test_get_stored_completion_preserves_tool_turn(client: Client, tool: chat_pb2.Tool):
+    chat = client.chat.create(model="grok-4-fast", tools=[tool], store_messages=True)
+    chat.append(user("Hello"))
+    original = chat.sample()
+
+    (restored,) = client.chat.get_stored_completion(original.id)
+    assert restored.content == original.content
+    assert restored.finish_reason == original.finish_reason
+
+    # A follow-up turn needs the assistant call and tool result as well as the final answer.
+    chat.append(original)
+    follow_up = client.chat.create(model="grok-4-fast")
+    follow_up.append(restored)
+    assert [m.role for m in follow_up.messages] == [
+        chat_pb2.ROLE_ASSISTANT,
+        chat_pb2.ROLE_TOOL,
+        chat_pb2.ROLE_ASSISTANT,
+    ]
+    assert list(follow_up.messages) == list(chat.messages[1:])
+
+
 def test_get_stored_completion_returns_multiple_completions(client: Client):
     chat = client.chat.create(model="grok-3", store_messages=True)
     chat.append(user("Hello, how are you?"))

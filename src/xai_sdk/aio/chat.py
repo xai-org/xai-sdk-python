@@ -51,7 +51,7 @@ class Client(BaseClient["Chat"]):
             "Previously generated response content"
         """
         response = await self._stub.GetStoredCompletion(chat_pb2.GetStoredCompletionRequest(response_id=response_id))
-        return [Response(response, i) for i in range(len(response.outputs))]
+        return self._stored_responses(response)
 
     async def compact_context(
         self,
