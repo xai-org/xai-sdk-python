@@ -1288,6 +1288,8 @@ class _ResponseProtoDecorator(ProtoDecorator[chat_pb2.GetChatCompletionResponse]
         if chunk.service_tier:
             self._proto.service_tier = chunk.service_tier
         self._proto.citations.extend(chunk.citations)
+        if chunk.HasField("debug_output"):
+            self._proto.debug_output.CopyFrom(chunk.debug_output)
 
         # Make sure all chunk outputs has corresponding response outputs.
         if chunk.outputs:

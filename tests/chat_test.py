@@ -311,6 +311,27 @@ def test_response_debug_output():
     assert response.debug_output.sampler_tag == "test_sampler"
 
 
+def test_process_chunk_preserves_debug_output():
+    """Keep debug data supplied by the stream even if the next chunk omits it."""
+    response = Response(chat_pb2.GetChatCompletionResponse(), None)
+    debug = chat_pb2.DebugOutput(attempts=2, chunks=["first", "second"])
+    chunk = chat_pb2.GetChatCompletionChunk(debug_output=debug)
+
+    response.process_chunk(chunk)
+    chunk.ClearField("debug_output")
+    response.process_chunk(chunk)
+
+    assert response.debug_output == debug
+
+
+def test_process_chunk_without_debug_output():
+    """Ordinary streams should leave the optional debug message absent."""
+    response = Response(chat_pb2.GetChatCompletionResponse(), None)
+    response.process_chunk(chat_pb2.GetChatCompletionChunk())
+
+    assert not response.proto.HasField("debug_output")
+
+
 def test_chunk_debug_output():
     """Test that Chunk.debug_output returns the debug output from the chunk proto."""
     from xai_sdk.chat import Chunk
