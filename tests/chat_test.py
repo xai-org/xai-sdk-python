@@ -586,6 +586,30 @@ def test_process_chunk_accumulates_inline_citations():
     assert inline_citations[1].x_citation.url == "https://x.com/status/789"
 
 
+def test_process_chunk_accumulates_output_files():
+    """Test that process_chunk keeps generated files from the final chunk on the response."""
+    response = Response(chat_pb2.GetChatCompletionResponse(), 0)
+
+    # Earlier chunks carry no generated files.
+    response.process_chunk(chat_pb2.GetChatCompletionChunk())
+
+    # The final chunk carries the generated files.
+    response.process_chunk(
+        chat_pb2.GetChatCompletionChunk(
+            output_files=[
+                chat_pb2.OutputFile(file_id="file-1", name="chart.png"),
+                chat_pb2.OutputFile(file_id="file-2", name="report.csv"),
+            ]
+        )
+    )
+
+    output_files = response.proto.output_files
+    assert [(f.file_id, f.name) for f in output_files] == [
+        ("file-1", "chart.png"),
+        ("file-2", "report.csv"),
+    ]
+
+
 def test_response_inline_citations_empty():
     """Test that inline_citations returns empty list when no citations present."""
     response_pb = chat_pb2.GetChatCompletionResponse(
