@@ -46,6 +46,8 @@ class VoiceAudioRef(TypedDict):
     for the full list of available presets.
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     voice_id: _NonEmptyStr
 
 
@@ -53,7 +55,8 @@ class VoiceAudioRef(TypedDict):
 # kinds can be unioned in later without changing the top-level parameter.
 ReferenceAudio: TypeAlias = VoiceAudioRef
 
-# Runtime validation for public ``reference_audios`` entries.
+# Runtime validation for public ``reference_audios`` entries. Unknown keys are
+# forbidden so misspelled options fail loudly instead of being dropped.
 ReferenceAudioValidator = TypeAdapter(ReferenceAudio)
 
 

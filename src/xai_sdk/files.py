@@ -4,7 +4,7 @@ import os
 from typing import Any, AsyncIterator, BinaryIO, Callable, Iterator, Literal, Optional, Protocol, Union
 
 import grpc
-from pydantic import TypeAdapter
+from pydantic import ConfigDict, TypeAdapter
 from typing_extensions import NotRequired, TypedDict
 
 from .proto import files_pb2, files_pb2_grpc, image_pb2
@@ -36,6 +36,8 @@ class PublicUrlOptions(TypedDict, total=False):
             valid indefinitely if the file has no TTL.
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     expires_after: Union[datetime.timedelta, int]
 
 
@@ -56,13 +58,17 @@ class StorageOptions(TypedDict):
             on the public URL. Omit entirely to store the file privately.
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     filename: str
     expires_after: NotRequired[Union[datetime.timedelta, int]]
     public_url: NotRequired[PublicUrlInput]
 
 
 # Validates StorageOptions dicts at runtime (required keys, types, and the
-# bool-or-PublicUrlOptions `public_url` union). Raises pydantic.ValidationError.
+# bool-or-PublicUrlOptions `public_url` union). Unknown keys are forbidden at
+# every level so misspelled options fail loudly instead of being dropped.
+# Raises pydantic.ValidationError.
 StorageOptionsValidator = TypeAdapter(StorageOptions)
 
 
