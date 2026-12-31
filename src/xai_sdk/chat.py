@@ -976,6 +976,8 @@ def _include_option_to_proto(include_option: IncludeOption) -> chat_pb2.IncludeO
     raise ValueError(f"Invalid include option: {include_option}. Must be one of: {IncludeOptionMap.keys()}")
 
 
+# Unknown keys are forbidden via Guideline.__pydantic_config__ so misspelled
+# options fail loudly instead of being dropped.
 _GuidelineValidator = TypeAdapter(Guideline)
 
 
