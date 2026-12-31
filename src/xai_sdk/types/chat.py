@@ -1,5 +1,6 @@
 from typing import Literal, TypeAlias, Union
 
+from pydantic import ConfigDict
 from typing_extensions import TypedDict
 
 from ..proto import chat_pb2
@@ -64,6 +65,8 @@ GuidelineBehavior: TypeAlias = Literal["decline", "allow"]
 
 class Guideline(TypedDict):
     """One output guideline, in the same shape as the REST `guidelines` entries."""
+
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
 
     type: Literal["policy"]
     category: GuidelineCategory

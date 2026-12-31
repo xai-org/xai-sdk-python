@@ -2,7 +2,7 @@ import datetime
 from typing import Literal, Optional, Union
 
 import grpc
-from pydantic import TypeAdapter
+from pydantic import ConfigDict, TypeAdapter
 from typing_extensions import NotRequired, TypedDict
 
 from .proto import (
@@ -39,6 +39,8 @@ class FieldDefinition(TypedDict):
     - description: Optional explanation of what this field represents
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     key: str
     required: bool
     inject_into_chunk: bool
@@ -52,6 +54,8 @@ class FieldDefinitionAdd(TypedDict):
     - field_definition: The full field definition to add.
     - operation: Must be "add".
     """
+
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
 
     field_definition: FieldDefinition
     operation: Literal["add"]
@@ -67,6 +71,8 @@ class FieldDefinitionDelete(TypedDict):
     - operation: Must be "delete".
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     key: str
     operation: Literal["delete"]
 
@@ -81,6 +87,8 @@ class ChunkConfiguration(TypedDict, total=False):
     or `bytes_configuration`.
     """
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     chars_configuration: "CharsConfiguration"
     tokens_configuration: "TokensConfiguration"
     bytes_configuration: "BytesConfiguration"
@@ -91,12 +99,16 @@ class ChunkConfiguration(TypedDict, total=False):
 class CharsConfiguration(TypedDict):
     """Configuration for character-based chunking."""
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     max_chunk_size_chars: int
     chunk_overlap_chars: int
 
 
 class TokensConfiguration(TypedDict):
     """Configuration for token-based chunking."""
+
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
 
     max_chunk_size_tokens: int
     chunk_overlap_tokens: int
@@ -106,11 +118,14 @@ class TokensConfiguration(TypedDict):
 class BytesConfiguration(TypedDict):
     """Configuration for byte-based chunking."""
 
+    __pydantic_config__ = ConfigDict(extra="forbid")  # type: ignore[reportGeneralTypeIssues]
+
     max_chunk_size_bytes: int
     chunk_overlap_bytes: int
 
 
-# Create TypeAdapter instances for validation
+# Create TypeAdapter instances for validation. Unknown keys are forbidden at
+# every level so misspelled options fail loudly instead of being dropped.
 FieldDefinitionValidator = TypeAdapter(FieldDefinition)
 FieldDefinitionAddValidator = TypeAdapter(FieldDefinitionAdd)
 FieldDefinitionDeleteValidator = TypeAdapter(FieldDefinitionDelete)
